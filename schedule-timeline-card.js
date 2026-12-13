@@ -4,47 +4,271 @@
  * Modos: simple | next | calendar
  */
 
-const CARD_VERSION = "1.0.5";
+const CARD_VERSION = "1.1.0";
 const DAY_KEYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const REFETCH_MS = 5 * 60 * 1000;
 const TICK_MS = 30 * 1000;
 const AFTER_TAP_WINDOW_MS = 15 * 60 * 1000;
 const AFTER_TAP_REFETCH_MS = 5 * 1000;
 
-const I18N = {
-  pt: {
-    on: "Ligado",
-    off: "Desligado",
-    unavailable: "Indispon\u00edvel",
-    turnsOn: "Liga",
-    turnsOff: "Desliga",
-    at: "\u00e0s",
-    tomorrow: "amanh\u00e3",
-    in: "em",
-    now: "Agora",
-    noNext: "Sem pr\u00f3ximo evento",
-    loading: "Carregando hor\u00e1rios\u2026",
-    noConfig:
-      "Hor\u00e1rios n\u00e3o encontrados. Schedules definidos em YAML n\u00e3o s\u00e3o expostos pela API do helper.",
-    missing: "Entidade n\u00e3o encontrada:",
-  },
+// Keep every user-facing string here. English is the fallback language.
+// TRANSLATIONS.md explains how to add a language and how to verify it.
+const DEFAULT_LANGUAGE = "en";
+const TRANSLATIONS = {
   en: {
     on: "On",
     off: "Off",
     unavailable: "Unavailable",
-    turnsOn: "Turns on",
-    turnsOff: "Turns off",
-    at: "at",
-    tomorrow: "tomorrow",
-    in: "in",
+    nextOnToday: "Turns on at {time}",
+    nextOffToday: "Turns off at {time}",
+    nextOnTomorrow: "Turns on tomorrow at {time}",
+    nextOffTomorrow: "Turns off tomorrow at {time}",
+    nextOnDate: "Turns on {date} at {time}",
+    nextOffDate: "Turns off {date} at {time}",
+    countdown: "in {duration}",
     now: "Now",
     noNext: "No upcoming event",
     loading: "Loading schedule\u2026",
-    noConfig:
-      "Schedule not found. Schedules defined in YAML are not exposed by the helper API.",
+    noConfig: "Schedule not found. Schedules defined in YAML are not exposed by the helper API.",
     missing: "Entity not found:",
+    configRequired: "Define 'entity' (for example: schedule.irrigation)",
+    minuteShort: "min",
+    hourShort: "h",
+    dayShort: "d",
+    editorLanguage: "Language",
+    editorLanguageAuto: "Automatic (Home Assistant)",
+    editorEntity: "Entity (schedule)",
+    editorName: "Name (optional)",
+    editorIcon: "Icon (on)",
+    editorIconOff: "Icon (off)",
+    editorMode: "Mode",
+    editorDays: "Days shown",
+    editorStartHour: "Start hour",
+    editorEndHour: "End hour",
+    editorShowIcon: "Show icon",
+    editorShowNext: "Show next event",
+    editorShowNowMarker: "Show current-time marker",
+    editorShowTotal: "Show daily total",
+    editorShowLegend: "Show legend",
+    editorOnColor: "On color (CSS)",
+    editorNowColor: "Marker color (CSS)",
+    editorModeSimple: "Simple (on/off)",
+    editorModeNext: "Next event",
+    editorModeCalendar: "Calendar",
+    cardDescription: "Shows schedule entities as a state, next event, or daily timeline.",
+  },
+  de: {
+    on: "Ein",
+    off: "Aus",
+    unavailable: "Nicht verf\u00fcgbar",
+    nextOnToday: "Schaltet um {time} ein",
+    nextOffToday: "Schaltet um {time} aus",
+    nextOnTomorrow: "Schaltet morgen um {time} ein",
+    nextOffTomorrow: "Schaltet morgen um {time} aus",
+    nextOnDate: "Schaltet am {date} um {time} ein",
+    nextOffDate: "Schaltet am {date} um {time} aus",
+    countdown: "in {duration}",
+    now: "Jetzt",
+    noNext: "Kein bevorstehendes Ereignis",
+    loading: "Zeitplan wird geladen\u2026",
+    noConfig: "Zeitplan nicht gefunden. In YAML definierte Zeitpl\u00e4ne werden von der Helper-API nicht bereitgestellt.",
+    missing: "Entit\u00e4t nicht gefunden:",
+    configRequired: "'entity' angeben (zum Beispiel: schedule.bewaesserung)",
+    minuteShort: "min",
+    hourShort: "h",
+    dayShort: "T",
+    editorLanguage: "Sprache",
+    editorLanguageAuto: "Automatisch (Home Assistant)",
+    editorEntity: "Entit\u00e4t (schedule)",
+    editorName: "Name (optional)",
+    editorIcon: "Symbol (ein)",
+    editorIconOff: "Symbol (aus)",
+    editorMode: "Modus",
+    editorDays: "Angezeigte Tage",
+    editorStartHour: "Startstunde",
+    editorEndHour: "Endstunde",
+    editorShowIcon: "Symbol anzeigen",
+    editorShowNext: "N\u00e4chstes Ereignis anzeigen",
+    editorShowNowMarker: "Markierung f\u00fcr aktuelle Zeit",
+    editorShowTotal: "Tagessumme anzeigen",
+    editorShowLegend: "Legende anzeigen",
+    editorOnColor: "Farbe f\u00fcr Ein-Zeiten (CSS)",
+    editorNowColor: "Farbe der Zeitmarkierung (CSS)",
+    editorModeSimple: "Einfach (ein/aus)",
+    editorModeNext: "N\u00e4chstes Ereignis",
+    editorModeCalendar: "Kalender",
+    cardDescription: "Zeigt Zeitplan-Entit\u00e4ten als Status, n\u00e4chstes Ereignis oder Tageszeitleiste an.",
+  },
+  fr: {
+    on: "Activ\u00e9",
+    off: "D\u00e9sactiv\u00e9",
+    unavailable: "Indisponible",
+    nextOnToday: "S\u2019active \u00e0 {time}",
+    nextOffToday: "Se d\u00e9sactive \u00e0 {time}",
+    nextOnTomorrow: "S\u2019active demain \u00e0 {time}",
+    nextOffTomorrow: "Se d\u00e9sactive demain \u00e0 {time}",
+    nextOnDate: "S\u2019active {date} \u00e0 {time}",
+    nextOffDate: "Se d\u00e9sactive {date} \u00e0 {time}",
+    countdown: "dans {duration}",
+    now: "Maintenant",
+    noNext: "Aucun \u00e9v\u00e9nement \u00e0 venir",
+    loading: "Chargement du planning\u2026",
+    noConfig: "Planning introuvable. Les plannings d\u00e9finis en YAML ne sont pas expos\u00e9s par l\u2019API des helpers.",
+    missing: "Entit\u00e9 introuvable :",
+    configRequired: "D\u00e9finissez 'entity' (par exemple : schedule.arrosage)",
+    minuteShort: "min",
+    hourShort: "h",
+    dayShort: "j",
+    editorLanguage: "Langue",
+    editorLanguageAuto: "Automatique (Home Assistant)",
+    editorEntity: "Entit\u00e9 (schedule)",
+    editorName: "Nom (facultatif)",
+    editorIcon: "Ic\u00f4ne (activ\u00e9)",
+    editorIconOff: "Ic\u00f4ne (d\u00e9sactiv\u00e9)",
+    editorMode: "Mode",
+    editorDays: "Jours affich\u00e9s",
+    editorStartHour: "Heure de d\u00e9but",
+    editorEndHour: "Heure de fin",
+    editorShowIcon: "Afficher l\u2019ic\u00f4ne",
+    editorShowNext: "Afficher le prochain \u00e9v\u00e9nement",
+    editorShowNowMarker: "Afficher le rep\u00e8re de l\u2019heure actuelle",
+    editorShowTotal: "Afficher le total quotidien",
+    editorShowLegend: "Afficher la l\u00e9gende",
+    editorOnColor: "Couleur des p\u00e9riodes actives (CSS)",
+    editorNowColor: "Couleur du rep\u00e8re (CSS)",
+    editorModeSimple: "Simple (activ\u00e9/d\u00e9sactiv\u00e9)",
+    editorModeNext: "Prochain \u00e9v\u00e9nement",
+    editorModeCalendar: "Calendrier",
+    cardDescription: "Affiche les entit\u00e9s de planning sous forme d\u2019\u00e9tat, de prochain \u00e9v\u00e9nement ou de chronologie quotidienne.",
+  },
+  es: {
+    on: "Encendido",
+    off: "Apagado",
+    unavailable: "No disponible",
+    nextOnToday: "Se enciende a las {time}",
+    nextOffToday: "Se apaga a las {time}",
+    nextOnTomorrow: "Se enciende ma\u00f1ana a las {time}",
+    nextOffTomorrow: "Se apaga ma\u00f1ana a las {time}",
+    nextOnDate: "Se enciende el {date} a las {time}",
+    nextOffDate: "Se apaga el {date} a las {time}",
+    countdown: "en {duration}",
+    now: "Ahora",
+    noNext: "No hay pr\u00f3ximos eventos",
+    loading: "Cargando horario\u2026",
+    noConfig: "No se encontr\u00f3 el horario. Los horarios definidos en YAML no se exponen mediante la API de helpers.",
+    missing: "Entidad no encontrada:",
+    configRequired: "Define 'entity' (por ejemplo: schedule.riego)",
+    minuteShort: "min",
+    hourShort: "h",
+    dayShort: "d",
+    editorLanguage: "Idioma",
+    editorLanguageAuto: "Autom\u00e1tico (Home Assistant)",
+    editorEntity: "Entidad (schedule)",
+    editorName: "Nombre (opcional)",
+    editorIcon: "Icono (encendido)",
+    editorIconOff: "Icono (apagado)",
+    editorMode: "Modo",
+    editorDays: "D\u00edas mostrados",
+    editorStartHour: "Hora de inicio",
+    editorEndHour: "Hora de fin",
+    editorShowIcon: "Mostrar icono",
+    editorShowNext: "Mostrar pr\u00f3ximo evento",
+    editorShowNowMarker: "Mostrar marcador de hora actual",
+    editorShowTotal: "Mostrar total diario",
+    editorShowLegend: "Mostrar leyenda",
+    editorOnColor: "Color de los periodos activos (CSS)",
+    editorNowColor: "Color del marcador (CSS)",
+    editorModeSimple: "Simple (encendido/apagado)",
+    editorModeNext: "Pr\u00f3ximo evento",
+    editorModeCalendar: "Calendario",
+    cardDescription: "Muestra entidades de horario como estado, pr\u00f3ximo evento o cronolog\u00eda diaria.",
+  },
+  pt: {
+    on: "Ligado",
+    off: "Desligado",
+    unavailable: "Indispon\u00edvel",
+    nextOnToday: "Liga \u00e0s {time}",
+    nextOffToday: "Desliga \u00e0s {time}",
+    nextOnTomorrow: "Liga amanh\u00e3 \u00e0s {time}",
+    nextOffTomorrow: "Desliga amanh\u00e3 \u00e0s {time}",
+    nextOnDate: "Liga {date} \u00e0s {time}",
+    nextOffDate: "Desliga {date} \u00e0s {time}",
+    countdown: "em {duration}",
+    now: "Agora",
+    noNext: "Sem pr\u00f3ximo evento",
+    loading: "Carregando hor\u00e1rios\u2026",
+    noConfig: "Hor\u00e1rios n\u00e3o encontrados. Schedules definidos em YAML n\u00e3o s\u00e3o expostos pela API do helper.",
+    missing: "Entidade n\u00e3o encontrada:",
+    configRequired: "Defina 'entity' (por exemplo: schedule.irrigacao)",
+    minuteShort: "min",
+    hourShort: "h",
+    dayShort: "d",
+    editorLanguage: "Idioma",
+    editorLanguageAuto: "Autom\u00e1tico (Home Assistant)",
+    editorEntity: "Entidade (schedule)",
+    editorName: "Nome (opcional)",
+    editorIcon: "\u00cdcone (ligado)",
+    editorIconOff: "\u00cdcone (desligado)",
+    editorMode: "Modo",
+    editorDays: "Dias exibidos",
+    editorStartHour: "Hora inicial",
+    editorEndHour: "Hora final",
+    editorShowIcon: "Mostrar \u00edcone",
+    editorShowNext: "Mostrar pr\u00f3ximo evento",
+    editorShowNowMarker: "Marcador de agora",
+    editorShowTotal: "Total de horas por dia",
+    editorShowLegend: "Mostrar legenda",
+    editorOnColor: "Cor de ligado (CSS)",
+    editorNowColor: "Cor do marcador (CSS)",
+    editorModeSimple: "Simples (ligado/desligado)",
+    editorModeNext: "Pr\u00f3ximo evento",
+    editorModeCalendar: "Calend\u00e1rio",
+    cardDescription: "Exibe entidades schedule: estado, pr\u00f3ximo evento e calend\u00e1rio de horas por dia.",
   },
 };
+
+const LANGUAGE_NAMES = {
+  en: "English",
+  de: "Deutsch",
+  fr: "Fran\u00e7ais",
+  es: "Espa\u00f1ol",
+  pt: "Portugu\u00eas",
+};
+
+function normalizeLanguage(language) {
+  const code = String(language || "").toLowerCase().split(/[-_]/)[0];
+  return TRANSLATIONS[code] ? code : DEFAULT_LANGUAGE;
+}
+
+function resolveLanguage(config, hass) {
+  if (config && config.language && config.language !== "auto") return normalizeLanguage(config.language);
+  const browserLanguage = typeof navigator !== "undefined" ? navigator.language : DEFAULT_LANGUAGE;
+  return normalizeLanguage((hass && hass.locale && hass.locale.language) || browserLanguage);
+}
+
+function translationFor(config, hass) {
+  const language = resolveLanguage(config, hass);
+  return { ...TRANSLATIONS[DEFAULT_LANGUAGE], ...TRANSLATIONS[language] };
+}
+
+function interpolate(template, values) {
+  return String(template).replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ""));
+}
+
+function validateTranslations() {
+  const required = Object.keys(TRANSLATIONS[DEFAULT_LANGUAGE]);
+  for (const [language, translation] of Object.entries(TRANSLATIONS)) {
+    const missing = required.filter((key) => typeof translation[key] !== "string" || !translation[key]);
+    const unknown = Object.keys(translation).filter((key) => !required.includes(key));
+    if (missing.length || unknown.length) {
+      console.warn(
+        `[schedule-timeline-card] Translation '${language}' is inconsistent. Missing: ${missing.join(", ") || "none"}; unknown: ${unknown.join(", ") || "none"}.`
+      );
+    }
+  }
+}
+
+validateTranslations();
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -59,19 +283,19 @@ const clamp = (v, a, b) => {
 
 const fmtHM = (min) => (min >= 1440 ? "24:00" : `${pad(Math.floor(min / 60))}:${pad(min % 60)}`);
 
-const fmtDuration = (min) => {
+const fmtDuration = (min, t) => {
   const h = Math.floor(min / 60);
   const m = Math.round(min % 60);
-  if (h === 0) return `${m}min`;
-  return m ? `${h}h ${pad(m)}min` : `${h}h`;
+  if (h === 0) return `${m} ${t.minuteShort}`;
+  return m ? `${h} ${t.hourShort} ${pad(m)} ${t.minuteShort}` : `${h} ${t.hourShort}`;
 };
 
-const fmtUntil = (minutes) => {
+const fmtUntil = (minutes, t) => {
   const m = Math.max(0, Math.round(minutes));
-  if (m < 1) return "<1min";
-  if (m < 60) return `${m}min`;
-  if (m < 1440) return `${Math.floor(m / 60)}h ${pad(m % 60)}min`;
-  return `${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h`;
+  if (m < 1) return `<1 ${t.minuteShort}`;
+  if (m < 60) return `${m} ${t.minuteShort}`;
+  if (m < 1440) return `${Math.floor(m / 60)} ${t.hourShort} ${pad(m % 60)} ${t.minuteShort}`;
+  return `${Math.floor(m / 1440)} ${t.dayShort} ${Math.floor((m % 1440) / 60)} ${t.hourShort}`;
 };
 
 const parseTime = (s) => {
@@ -124,7 +348,7 @@ class ScheduleTimelineCard extends HTMLElement {
   }
 
   setConfig(config) {
-    if (!config || !config.entity) throw new Error("Defina 'entity' (ex.: schedule.irrigacao)");
+    if (!config || !config.entity) throw new Error(translationFor(config).configRequired);
     const days = Math.round(clamp(config.days ?? 5, 1, 7));
     let start = Math.round(clamp(config.start_hour ?? 0, 0, 23));
     let end = Math.round(clamp(config.end_hour ?? 24, 1, 24));
@@ -236,12 +460,14 @@ class ScheduleTimelineCard extends HTMLElement {
   }
 
   _t() {
-    const lang = (this._hass && this._hass.locale && this._hass.locale.language) || navigator.language || "pt";
-    return String(lang).toLowerCase().startsWith("pt") ? I18N.pt : I18N.en;
+    return translationFor(this._config, this._hass);
   }
 
   _lang() {
-    return (this._hass && this._hass.locale && this._hass.locale.language) || "pt-BR";
+    if (this._config && this._config.language && this._config.language !== "auto") {
+      return normalizeLanguage(this._config.language);
+    }
+    return (this._hass && this._hass.locale && this._hass.locale.language) || navigator.language || DEFAULT_LANGUAGE;
   }
 
   _wd(dt) {
@@ -309,12 +535,12 @@ class ScheduleTimelineCard extends HTMLElement {
 
   _nextLabel(n, isOn, np, t) {
     if (!n) return t.noNext;
-    const verb = isOn ? t.turnsOff : t.turnsOn;
     const time = fmtHM(n.min);
-    if (n.dayDiff <= 0) return `${verb} ${t.at} ${time}`;
-    if (n.dayDiff === 1) return `${verb} ${t.tomorrow} ${time}`;
+    const state = isOn ? "Off" : "On";
+    if (n.dayDiff <= 0) return interpolate(t[`next${state}Today`], { time });
+    if (n.dayDiff === 1) return interpolate(t[`next${state}Tomorrow`], { time });
     const dt = new Date(Date.UTC(np.y, np.m - 1, np.d + n.dayDiff));
-    return `${verb} ${this._wd(dt)} ${time}`;
+    return interpolate(t[`next${state}Date`], { date: this._wd(dt), time });
   }
 
   _calendar(np, nowMin, t, sch) {
@@ -352,7 +578,7 @@ class ScheduleTimelineCard extends HTMLElement {
         const a = Math.max(from, S);
         const b = Math.min(to, E);
         if (b <= a) continue;
-        let tip = `${fmtHM(from)} \u2192 ${fmtHM(to)} (${fmtDuration(to - from)})`;
+        let tip = `${fmtHM(from)} \u2192 ${fmtHM(to)} (${fmtDuration(to - from, t)})`;
         if (it.data && typeof it.data === "object") {
           const extra = Object.entries(it.data).map(([k, v]) => `${k}: ${v}`).join(", ");
           if (extra) tip += `\n${extra}`;
@@ -361,7 +587,7 @@ class ScheduleTimelineCard extends HTMLElement {
       }
       const today = i === 0;
       const marker = today && showNow ? `<div class="now" style="left:${nowPct.toFixed(2)}%"></div>` : "";
-      const tot = c.show_total ? `<div class="tot">${total ? fmtDuration(total) : "\u2013"}</div>` : "";
+      const tot = c.show_total ? `<div class="tot">${total ? fmtDuration(total, t) : "\u2013"}</div>` : "";
       html += `<div class="day${today ? " today" : ""}"><div class="lbl">${esc(this._wd(dt))}</div><div class="track">${blocks}${marker}</div>${tot}</div>`;
     }
     html += `</div>`;
@@ -399,7 +625,7 @@ class ScheduleTimelineCard extends HTMLElement {
     const needNext = c.mode === "next" || (c.mode === "calendar" && c.show_next);
     const n = needNext && !unavailable ? this._next(np, nowMin, now, sch) : null;
     const nextLabel = needNext ? (unavailable ? t.unavailable : this._nextLabel(n, isOn, np, t)) : "";
-    const countdown = n ? `${t.in} ${fmtUntil(n.until)}` : "";
+    const countdown = n ? interpolate(t.countdown, { duration: fmtUntil(n.until, t) }) : "";
 
     let info;
     let chip = `<span class="chip${isOn ? " on" : ""}">${stateText}</span>`;
@@ -476,25 +702,8 @@ ha-card.compact{padding:8px 12px}
 .msg{padding:8px 0;font-size:13px;color:var(--secondary-text-color)}
 `;
 
-const EDITOR_LABELS = {
-  entity: "Entidade (schedule)",
-  name: "Nome (opcional)",
-  icon: "\u00cdcone (ligado)",
-  icon_off: "\u00cdcone (desligado)",
-  mode: "Modo",
-  days: "Dias exibidos",
-  start_hour: "Hora inicial",
-  end_hour: "Hora final",
-  show_icon: "Mostrar \u00edcone",
-  show_next: "Mostrar pr\u00f3ximo evento",
-  show_now_marker: "Marcador de agora",
-  show_total: "Total de horas por dia",
-  show_legend: "Mostrar legenda",
-  on_color: "Cor de ligado (CSS)",
-  now_color: "Cor do marcador (CSS)",
-};
-
 const EDITOR_DEFAULTS = {
+  language: "auto",
   mode: "simple",
   days: 5,
   start_hour: 0,
@@ -506,59 +715,92 @@ const EDITOR_DEFAULTS = {
   show_legend: true,
 };
 
-const EDITOR_SCHEMA = [
-  { name: "entity", required: true, selector: { entity: { domain: "schedule" } } },
-  { name: "name", selector: { text: {} } },
-  {
-    type: "grid",
-    name: "",
-    schema: [
-      { name: "icon", selector: { icon: {} } },
-      { name: "icon_off", selector: { icon: {} } },
-    ],
-  },
-  {
-    name: "mode",
-    selector: {
-      select: {
-        mode: "dropdown",
-        options: [
-          { value: "simple", label: "Simples (ligado/desligado)" },
-          { value: "next", label: "Pr\u00f3ximo evento" },
-          { value: "calendar", label: "Calend\u00e1rio" },
-        ],
+const EDITOR_LABEL_KEYS = {
+  language: "editorLanguage",
+  entity: "editorEntity",
+  name: "editorName",
+  icon: "editorIcon",
+  icon_off: "editorIconOff",
+  mode: "editorMode",
+  days: "editorDays",
+  start_hour: "editorStartHour",
+  end_hour: "editorEndHour",
+  show_icon: "editorShowIcon",
+  show_next: "editorShowNext",
+  show_now_marker: "editorShowNowMarker",
+  show_total: "editorShowTotal",
+  show_legend: "editorShowLegend",
+  on_color: "editorOnColor",
+  now_color: "editorNowColor",
+};
+
+function createEditorSchema(t) {
+  return [
+    { name: "entity", required: true, selector: { entity: { domain: "schedule" } } },
+    { name: "name", selector: { text: {} } },
+    {
+      name: "language",
+      selector: {
+        select: {
+          mode: "dropdown",
+          options: [
+            { value: "auto", label: t.editorLanguageAuto },
+            ...Object.entries(LANGUAGE_NAMES).map(([value, label]) => ({ value, label })),
+          ],
+        },
       },
     },
-  },
-  {
-    type: "grid",
-    name: "",
-    schema: [
-      { name: "days", selector: { number: { min: 1, max: 7, mode: "box" } } },
-      { name: "start_hour", selector: { number: { min: 0, max: 23, mode: "box" } } },
-      { name: "end_hour", selector: { number: { min: 1, max: 24, mode: "box" } } },
-    ],
-  },
-  {
-    type: "grid",
-    name: "",
-    schema: [
-      { name: "show_icon", selector: { boolean: {} } },
-      { name: "show_next", selector: { boolean: {} } },
-      { name: "show_now_marker", selector: { boolean: {} } },
-      { name: "show_total", selector: { boolean: {} } },
-      { name: "show_legend", selector: { boolean: {} } },
-    ],
-  },
-  {
-    type: "grid",
-    name: "",
-    schema: [
-      { name: "on_color", selector: { text: {} } },
-      { name: "now_color", selector: { text: {} } },
-    ],
-  },
-];
+    {
+      type: "grid",
+      name: "",
+      schema: [
+        { name: "icon", selector: { icon: {} } },
+        { name: "icon_off", selector: { icon: {} } },
+      ],
+    },
+    {
+      name: "mode",
+      selector: {
+        select: {
+          mode: "dropdown",
+          options: [
+            { value: "simple", label: t.editorModeSimple },
+            { value: "next", label: t.editorModeNext },
+            { value: "calendar", label: t.editorModeCalendar },
+          ],
+        },
+      },
+    },
+    {
+      type: "grid",
+      name: "",
+      schema: [
+        { name: "days", selector: { number: { min: 1, max: 7, mode: "box" } } },
+        { name: "start_hour", selector: { number: { min: 0, max: 23, mode: "box" } } },
+        { name: "end_hour", selector: { number: { min: 1, max: 24, mode: "box" } } },
+      ],
+    },
+    {
+      type: "grid",
+      name: "",
+      schema: [
+        { name: "show_icon", selector: { boolean: {} } },
+        { name: "show_next", selector: { boolean: {} } },
+        { name: "show_now_marker", selector: { boolean: {} } },
+        { name: "show_total", selector: { boolean: {} } },
+        { name: "show_legend", selector: { boolean: {} } },
+      ],
+    },
+    {
+      type: "grid",
+      name: "",
+      schema: [
+        { name: "on_color", selector: { text: {} } },
+        { name: "now_color", selector: { text: {} } },
+      ],
+    },
+  ];
+}
 
 class ScheduleTimelineCardEditor extends HTMLElement {
   setConfig(config) {
@@ -568,24 +810,32 @@ class ScheduleTimelineCardEditor extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    if (this._form) this._form.hass = hass;
+    if (this._form) {
+      const language = resolveLanguage(this._config, hass);
+      if (language !== this._renderedLanguage) this._render();
+      else this._form.hass = hass;
+    }
   }
 
   _render() {
+    const t = translationFor(this._config, this._hass);
+    this._renderedLanguage = resolveLanguage(this._config, this._hass);
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => EDITOR_LABELS[s.name] || s.name;
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
+        const previousLanguage = resolveLanguage(this._config, this._hass);
         this._config = ev.detail.value;
         this.dispatchEvent(
           new CustomEvent("config-changed", { detail: { config: this._config }, bubbles: true, composed: true })
         );
+        if (resolveLanguage(this._config, this._hass) !== previousLanguage) this._render();
       });
       this.appendChild(this._form);
     }
+    this._form.computeLabel = (schema) => t[EDITOR_LABEL_KEYS[schema.name]] || schema.name;
     this._form.hass = this._hass;
-    this._form.schema = EDITOR_SCHEMA;
+    this._form.schema = createEditorSchema(t);
     this._form.data = { ...EDITOR_DEFAULTS, ...this._config };
   }
 }
@@ -597,7 +847,7 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "schedule-timeline-card",
   name: "Schedule Timeline Card",
-  description: "Exibe entidades schedule: estado, pr\u00f3ximo evento e calend\u00e1rio de horas por dia.",
+  description: translationFor().cardDescription,
 });
 
 console.info(`%c SCHEDULE-TIMELINE-CARD %c v${CARD_VERSION} `, "color:#fff;background:#43a047;font-weight:500", "color:#43a047");
