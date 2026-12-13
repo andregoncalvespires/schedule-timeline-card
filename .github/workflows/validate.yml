@@ -19,7 +19,7 @@ jobs:
           category: plugin
 
   syntax:
-    name: JavaScript syntax check
+    name: JavaScript and translation checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,3 +27,4 @@ jobs:
         with:
           node-version: "20"
       - run: node --check schedule-timeline-card.js
+      - run: node scripts/check-translations.mjs

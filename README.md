@@ -50,7 +50,8 @@ The images follow your GitHub theme (light or dark).
 - Uses the time zone configured in Home Assistant for the "now" marker.
 - Uses your theme colors by default. Colors can be overridden.
 - Visual editor, so no YAML is required.
-- Portuguese and English texts, chosen from your Home Assistant language.
+- English, German, French, Spanish and Portuguese texts, chosen from your Home Assistant language.
+- Optional language override per card; unsupported locales fall back to English.
 
 ## Installation
 
@@ -82,6 +83,7 @@ Use this if the card does not show up in the HACS search yet (for example, right
 type: custom:schedule-timeline-card
 entity: schedule.irrigation
 mode: calendar
+language: auto
 icon: mdi:sprinkler
 icon_off: mdi:sprinkler-variant
 days: 5
@@ -123,6 +125,7 @@ on_color: "#2196f3"
 | --- | --- | --- | --- |
 | `entity` | string | **required** | A `schedule.*` entity. |
 | `name` | string | entity name | Overrides the displayed name. |
+| `language` | string | `auto` | `auto`, `en`, `de`, `fr`, `es` or `pt`. `auto` follows the Home Assistant language. |
 | `mode` | string | `simple` | `simple`, `next` or `calendar`. |
 | `icon` | string | entity icon | Icon used when the schedule is on. Also used when off if `icon_off` is not set. |
 | `icon_off` | string | `icon` | Icon used when the schedule is off. |
@@ -176,6 +179,14 @@ Repository setting required: **Settings > Actions > General > Workflow permissio
 ## Contributing
 
 Issues and pull requests are welcome.
+
+All user-facing strings live in the `TRANSLATIONS` object near the top of
+`schedule-timeline-card.js`. See [TRANSLATIONS.md](TRANSLATIONS.md) for the short
+translation workflow and validation rules. The visual editor, the card and its
+date formatting all use the same selected language.
+
+The localization architecture and the German, French and Spanish translations
+were contributed by [TheLuXoR](https://github.com/TheLuXoR).
 
 ## License
 
